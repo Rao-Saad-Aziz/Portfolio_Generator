@@ -1,7 +1,7 @@
 const nextConfig = {
   distDir: process.env.NEXT_BUILD_DIR || ".next",
   poweredByHeader: false,
-  serverExternalPackages: ["mysql2", "bcryptjs"],
+  serverExternalPackages: ["pg", "bcryptjs"],
   async headers() {
     return [
       {

@@ -25,7 +25,7 @@ try {
   await db()
     .insert(settings)
     .values({ id: 1, data: defaults })
-    .onDuplicateKeyUpdate({ set: { id: 1 } });
+    .onConflictDoNothing();
   for (const [
     index,
     [title, category, summary, technologies],
@@ -52,9 +52,7 @@ try {
         ...value,
         demo: true,
       })
-      .onDuplicateKeyUpdate({
-        set: { id: `00000000-0000-4000-8000-00000000000${index + 1}` },
-      });
+      .onConflictDoNothing();
   }
   console.log(
     "Three draft examples added. Existing content was preserved. Review them in admin before publishing.",

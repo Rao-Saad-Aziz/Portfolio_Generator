@@ -2,6 +2,8 @@
 
 Checked on 24 September 2026. This report records observed results, not a blanket security or accessibility certification.
 
+> **PostgreSQL/Supabase migration:** the database rows below describe the earlier MySQL build. The data layer has since been ported to PostgreSQL (`pg` + Drizzle pg-core). After the port, `npm test`, `npm run lint`, and `npm run build` passed again. Database integration tests and the live Supabase deployment still need to be run against the configured Supabase project; see [SUPABASE.md](SUPABASE.md).
+
 ## Passed
 
 | Check | Result |

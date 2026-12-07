@@ -1,10 +1,12 @@
 AI ENGINEER PORTFOLIO — QUICK START
 
 1. Extract this ZIP into a folder. package.json should be directly inside it.
-2. Install Node.js 22.13+ or 24 LTS and MySQL 8.0+.
+2. Install Node.js 22.13+ or 24 LTS, and create a free Supabase
+   project (PostgreSQL) or install PostgreSQL 15+.
 3. Open PowerShell in the folder and run: npm.cmd ci
 4. Copy .env.example to .env and configure it (see README.md).
-5. Create the MySQL database and user as shown in README.md.
+5. Paste the Supabase connection string into DATABASE_URL
+   as shown in SUPABASE.md (or create a local PostgreSQL database).
 6. Run: npm.cmd run db:migrate
 7. Run: npm.cmd run admin:create
 8. Run: npm.cmd run dev

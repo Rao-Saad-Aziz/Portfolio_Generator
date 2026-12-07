@@ -37,6 +37,15 @@ import {
 import { putFile, getFile, removeFile } from "@/lib/storage.mjs";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+const configuredUploadMb = Number(process.env.MAX_UPLOAD_MB);
+const uploadMb =
+  Number.isFinite(configuredUploadMb) && configuredUploadMb > 0
+    ? Math.min(configuredUploadMb, process.env.VERCEL ? 4 : 8)
+    : process.env.VERCEL
+      ? 4
+      : 8;
+const uploadLimit = uploadMb * 1024 * 1024;
 const ok = (data) =>
   Response.json(data, { headers: { "Cache-Control": "no-store" } });
 async function validateMedia(profile, items) {
@@ -244,9 +253,9 @@ export async function POST(request, { params }) {
         const { done, value } = await reader.read();
         if (done) break;
         size += value.byteLength;
-        if (size > 8 * 1024 * 1024 + 5000) {
+        if (size > uploadLimit + 5000) {
           await reader.cancel();
-          throw new HttpError(413, "Maximum upload size is 8 MB.");
+          throw new HttpError(413, `Maximum upload size is ${uploadMb} MB.`);
         }
         chunks.push(Buffer.from(value));
       }
@@ -256,8 +265,8 @@ export async function POST(request, { params }) {
       const file = form.get("file");
       if (!file || typeof file.arrayBuffer !== "function")
         throw new HttpError(400, "Choose a file.");
-      if (file.size > 8 * 1024 * 1024)
-        throw new HttpError(413, "Maximum file size is 8 MB.");
+      if (file.size > uploadLimit)
+        throw new HttpError(413, `Maximum file size is ${uploadMb} MB.`);
       let bytes = Buffer.from(await file.arrayBuffer());
       let mime, extension;
       if (

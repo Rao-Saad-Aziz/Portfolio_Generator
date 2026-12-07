@@ -1,10 +1,10 @@
 # AI Engineer Portfolio
 
-A three-page Next.js portfolio with a private owner dashboard, MySQL persistence, project case studies, profile onboarding, media uploads, and a contact inbox. JavaScript only; no Docker required.
+A three-page Next.js portfolio with a private owner dashboard, PostgreSQL persistence (Supabase-ready), project case studies, profile onboarding, media uploads, and a contact inbox. JavaScript only; no Docker required.
 
 ## Start here on Windows
 
-Install Node.js **22.13+ (22 or 24 LTS)** and MySQL **8.0+**. Extract the ZIP into a folder such as `C:\Projects\AI-Portfolio`. Open PowerShell in that folder. `package.json` must be in the current folder.
+Install Node.js **22.13+ (22 or 24 LTS)** and PostgreSQL **15+**, or create a free **Supabase** project ([SUPABASE.md](SUPABASE.md)). Extract the ZIP into a folder such as `C:\Projects\AI-Portfolio`. Open PowerShell in that folder. `package.json` must be in the current folder.
 
 ```powershell
 npm.cmd ci
@@ -13,18 +13,22 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 notepad .env
 ```
 
-Paste the generated value into `SESSION_SECRET`. Set `DATABASE_URL` and leave `APP_URL=http://localhost:3000` for local use. URL-encode special characters in database usernames/passwords. Never share `.env`.
+Paste the generated value into `SESSION_SECRET`. Set `DATABASE_URL` to a PostgreSQL connection string and leave `APP_URL=http://localhost:3000` for local use. URL-encode special characters in the password. Never share `.env`.
 
-Open MySQL Workbench or run `mysql -u root -p`, then execute (choose your own password):
+**Supabase (recommended, free):** create a project, open **Project Settings → Database → Connection string**, and use the **Session pooler** string (port `5432`) for migrations and the **Transaction pooler** string (port `6543`) for the deployed app. Add `?sslmode=require` if it is not already present. See [SUPABASE.md](SUPABASE.md) for the exact Vercel setup.
+
+**Local PostgreSQL:** create a database, then set the connection string:
 
 ```sql
-CREATE DATABASE ai_portfolio CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'portfolio_app'@'localhost' IDENTIFIED BY 'YOUR_STRONG_DATABASE_PASSWORD';
-GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES
-ON ai_portfolio.* TO 'portfolio_app'@'localhost';
+CREATE DATABASE ai_portfolio;
 ```
 
-Use your database's actual hostname. If you use `127.0.0.1` in the URL, ensure the database account is permitted to connect from that host. On managed hosting, create the database/user in the provider panel instead.
+```text
+DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@127.0.0.1:5432/ai_portfolio
+DATABASE_SSL=false
+```
+
+Use your database's actual host. On managed hosting, create the database/user in the provider panel.
 
 Back in PowerShell:
 
@@ -60,7 +64,7 @@ The admin login email is private and separate from the public contact email. Adm
 
 ## Production
 
-Read **[HOSTINGER.md](HOSTINGER.md)** first. This is a Node.js application, not a static HTML ZIP. It needs a running MySQL database and an S3-compatible private media bucket. Set the final HTTPS `APP_URL`, generate a unique session secret, configure storage, apply migrations, create your admin, then build/start:
+Read **[HOSTINGER.md](HOSTINGER.md)** for Node hosting, or **[SUPABASE.md](SUPABASE.md)** for Vercel + Supabase. This is a Node.js application, not a static HTML ZIP. It needs a running PostgreSQL database and an S3-compatible private media bucket. Set the final HTTPS `APP_URL`, generate a unique session secret, configure storage, apply migrations, create your admin, then build/start:
 
 ```text
 npm ci
@@ -70,7 +74,7 @@ npm start
 
 The server honors the hosting provider's `PORT`. Production cookies require HTTPS. `npm start` is not intended for insecure HTTP admin access. For local development use `npm run dev`.
 
-After deployment, `GET /api/health` returns `200` with `{ "status": "ok", "database": "ok" }` when the app can reach MySQL. A `503` response means the application is running but its database configuration or service is unavailable; the response does not expose connection details.
+After deployment, `GET /api/health` returns `200` with `{ "status": "ok", "database": "ok" }` when the app can reach PostgreSQL. A `503` response means the application is running but its database configuration or service is unavailable; the response does not expose connection details.
 
 Scripts use `.env` locally. With platform-provided environment variables and no `.env` file, invoke scripts directly, e.g. `node scripts/migrate.mjs` and `node scripts/admin.mjs create`.
 
@@ -88,7 +92,7 @@ Provide the existing admin email and a new password. Alternatively, set `ADMIN_E
 
 Every variable is explained in `.env.example`. Optional SMTP sends a notification after successful message storage. Failed notifications do not lose messages. Use a verified `SMTP_FROM`; user input is never used as the sender. The dashboard is the authoritative inbox.
 
-Set `TRUSTED_IP_HEADER` only when your reverse proxy overwrites that header. Otherwise keep `none`; this uses conservative shared buckets, plus per-email login throttling. Do not blindly trust client-supplied `x-forwarded-for`. Rate limits are stored in MySQL and therefore shared by app instances. Check your host's documented proxy behavior before changing this setting.
+Set `TRUSTED_IP_HEADER` only when your reverse proxy overwrites that header. Otherwise keep `none`; this uses conservative shared buckets, plus per-email login throttling. Do not blindly trust client-supplied `x-forwarded-for`; Vercel is detected automatically and its `x-forwarded-for` is used. Rate limits are stored in PostgreSQL and therefore shared by app instances. Check your host's documented proxy behavior before changing this setting.
 
 Images are decoded, resized, stripped of metadata, and re-encoded as WebP. PDFs are checked for a PDF header, EOF, and common active-content markers, and served as downloads; this is not an antivirus guarantee. Only the trusted owner can upload. Keep production buckets private. Public media is served only when referenced by the public profile or a published item; other media requires login. A file still referenced by any item, including a draft, cannot be deleted. Replacing a file leaves the old file in the library until you explicitly delete it.
 
@@ -98,15 +102,15 @@ Public pages read current data on every request, so publishing changes does not 
 
 Run `npm run cleanup` periodically (e.g. daily) to purge expired sessions and rate-limit rows. Contact messages are kept until the owner deletes them; define your own retention policy and add any locally required privacy notice before collecting public enquiries.
 
-Back up the MySQL database and private object bucket together. A shell-independent MySQL dump example:
+Back up the PostgreSQL database and private object bucket together. A shell-independent dump example:
 
 ```text
-mysqldump --host=HOST --user=USER --password --single-transaction --no-tablespaces --result-file=portfolio-backup.sql DATABASE
+pg_dump "postgresql://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require" --no-owner --no-privileges --file=portfolio-backup.sql
 ```
 
-Restore into an empty database using the MySQL client's `SOURCE /absolute/path/portfolio-backup.sql;` command. Restore the corresponding bucket objects with the same keys, set the storage environment variables, then run migrations and verify the site. Never restore sensitive production data into a publicly accessible test environment. Use the provider's bucket versioning/backup facility; the database alone does not include image/PDF bytes. Local development uploads are in `storage/` and require a separate backup.
+Restore into an empty database using `psql "postgresql://..." --file=portfolio-backup.sql`, or use Supabase's dashboard backup/restore. Restore the corresponding bucket objects with the same keys, set the storage environment variables, then run migrations and verify the site. Never restore sensitive production data into a publicly accessible test environment. Use the provider's bucket versioning/backup facility; the database alone does not include image/PDF bytes. Local development uploads are in `storage/` and require a separate backup.
 
-Migrations run in filename order under a database lock and record checksums. MySQL DDL is not transactional; the initial migration is idempotent. Never edit applied migrations. For later schema changes add a new migration and back up first.
+Migrations run in filename order under a database advisory lock and record checksums. The initial migration is idempotent; run it against a fresh Supabase database with the Session pooler (or direct) connection string. Never edit applied migrations. For later schema changes add a new migration and back up first.
 
 ## Tests
 
@@ -123,7 +127,7 @@ Browser checks: `npx playwright install chromium`, start the app, then `npm run 
 ## Troubleshooting
 
 - **ENOENT package.json:** open the extracted project folder itself in your terminal.
-- **Database access denied:** confirm hostname, username, password, grants, and URL encoding.
+- **Database access denied or TLS errors:** confirm host, password, URL encoding, `DATABASE_SSL`, and `DATABASE_SSL_REJECT_UNAUTHORIZED`. Supabase requires TLS; use the pooler hostname (not the direct IPv6 host) from Vercel.
 - **Page temporarily unavailable:** inspect server logs and verify database setup/migrations.
 - **403 origin error:** `APP_URL` must exactly match the origin visitors use, including HTTPS and `www` if applicable. Redirect alternate domains to that origin.
 - **Login returns to sign-in:** production requires HTTPS; verify `SESSION_SECRET` is stable across restarts/instances.

@@ -5,7 +5,7 @@ This archive has `package.json`, `package-lock.json`, `next.config.mjs`, and `ap
 ## 1. Prepare services
 
 1. Use a Hostinger plan with **Node.js Web Apps**, or a configured Node.js VPS.
-2. Create a MySQL 8-compatible database and application user. Use the exact host, database name, and username shown by the database provider; they may have account prefixes.
+2. Create a PostgreSQL 15+ database (Supabase's free plan works; Hostinger Node hosting only provides MySQL, so use an external PostgreSQL database). Use the exact host, database name, and username shown by the provider.
 3. Create a private S3-compatible bucket, e.g. Cloudflare R2 or Amazon S3. Give its application credential only the object read/write/delete permissions needed for that bucket. Do not make the bucket public.
 4. Generate a random session secret locally with the command in README.
 
@@ -27,8 +27,9 @@ Do not select a static `out/` output or `index.html`. Do not upload only `.next`
 
 Add environment variables using `.env.example` as your checklist:
 
-- `DATABASE_URL`: actual MySQL connection string.
-- `DATABASE_SSL=true` when required by your database; provide its CA file through `DATABASE_SSL_CA` when needed.
+- `DATABASE_URL`: actual PostgreSQL connection string.
+- `DATABASE_SSL=true` when required by your database; provide its CA through `DATABASE_SSL_CA` or `DATABASE_SSL_CA_PEM` when needed. Supabase requires TLS.
+- `DATABASE_CONNECTION_LIMIT`: `2` on serverless platforms, `5` on a long-running Node host.
 - `SESSION_SECRET`: at least 32 random characters, stable across deployments.
 - `APP_URL`: the exact final HTTPS origin, e.g. `https://portfolio.example.com`.
 - `STORAGE_DRIVER=s3`.

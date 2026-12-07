@@ -1,10 +1,10 @@
 import { pool } from "../lib/db.mjs";
+import { cleanupExpired } from "../lib/cleanup.mjs";
 try {
-  await pool().execute("DELETE FROM sessions WHERE expires < UTC_TIMESTAMP()");
-  await pool().execute(
-    "DELETE FROM rate_limits WHERE expires < UTC_TIMESTAMP()",
+  const result = await cleanupExpired();
+  console.log(
+    `Removed ${result.sessionsDeleted} expired sessions and ${result.rateLimitsDeleted} rate-limit buckets.`,
   );
-  console.log("Expired sessions and rate-limit buckets removed.");
 } finally {
   await pool().end();
 }
