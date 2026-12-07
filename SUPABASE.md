@@ -4,6 +4,21 @@ This project is a single Next.js full-stack app. The frontend, API routes, and a
 
 > Free limits are not unlimited. Supabase Free gives roughly 500 MB database storage and 5 GB egress, and pauses a project after about a week of inactivity. Vercel Hobby gives 100 GB transfer, 1M function invocations, 4 CPU-hours/month, 100 deployments/day, and is for non-commercial use. A portfolio comfortably fits, but read the providers' current pricing before launch.
 
+## Current deployment
+
+| Item | Value |
+|---|---|
+| App | <https://portfoliogenerator-lime.vercel.app> |
+| Vercel project | `portfoliogenerator` (Git: `Rao-Saad-Aziz/Portfolio_Generator`, branch `main`) |
+| Database | Supabase PostgreSQL 17, region `ap-southeast-2` |
+| Database schema | `migrations/001_initial.sql` applied |
+| Owner account | `moinashfaq18@gmail.com` (password must be changed after first sign-in) |
+| Health check | `GET /api/health` returns `{"status":"ok","database":"ok"}` |
+
+Outstanding item: production media uploads need a private S3-compatible bucket. Until `STORAGE_DRIVER=s3` and valid bucket credentials are set, uploads return `500`.
+
+The remaining sections are the full from-scratch procedure, kept for rebuilding or moving to another account.
+
 ## 1. Create the Supabase project
 
 1. Sign in at <https://supabase.com> and create a project.
