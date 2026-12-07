@@ -5,8 +5,8 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const [rows] = await pool().query('SELECT 1 AS ok');
-    const database = rows?.[0]?.ok === 1 ? 'ok' : 'unknown';
+    const result = await pool().query('SELECT 1 AS ok');
+    const database = result.rows?.[0]?.ok === 1 ? 'ok' : 'unknown';
     return Response.json(
       { status: database === 'ok' ? 'ok' : 'degraded', database },
       { headers: { 'Cache-Control': 'no-store' } },

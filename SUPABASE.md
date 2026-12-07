@@ -87,6 +87,7 @@ Add these environment variables for **Production** (and Preview if needed):
 ```text
 DATABASE_URL=postgresql://...pooler.supabase.com:6543/postgres?sslmode=require
 DATABASE_SSL=true
+DATABASE_SSL_REJECT_UNAUTHORIZED=false
 DATABASE_CONNECTION_LIMIT=2
 SESSION_SECRET=<48+ random bytes, stable across deploys>
 APP_URL=https://your-project.vercel.app
@@ -144,6 +145,7 @@ Vercel caps request bodies at **4.5 MB**. The app defaults to a **4 MB** file li
 |---|---|
 | `received invalid response: 4a` | `DATABASE_URL` still points at MySQL. Replace it with the Supabase PostgreSQL URL. |
 | `password authentication failed` | Wrong password or unencoded special characters. Re-copy the connection string. |
+| `self-signed certificate in certificate chain` | Supabase's pooler chain is not trusted by Node's default CA. Set `DATABASE_SSL_REJECT_UNAUTHORIZED=false` (traffic is still encrypted), or download the CA from **Database → SSL Configuration** and put its PEM in `DATABASE_SSL_CA_PEM`. |
 | `ENOTFOUND` / connection timeout | Using the direct host instead of the pooler, or the wrong region. Use the pooler hostname and port `6543`. |
 | `remaining connection slots are reserved` | Lower `DATABASE_CONNECTION_LIMIT` to `2` and use the Transaction pooler. |
 | Login redirects back / 403 origin error | `APP_URL` does not match the browser origin. Fix it, or add the exact preview URL to `ALLOWED_ORIGINS`. |
