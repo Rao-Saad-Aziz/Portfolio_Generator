@@ -75,11 +75,33 @@ If you prefer `.env`, place the **Session pooler** URL in `DATABASE_URL` and run
 
 Vercel cannot persist uploads to `storage/`, and the app intentionally refuses the local driver in production.
 
-1. Create a private bucket at Cloudflare R2 (generous free tier) or AWS S3.
+### Option A — Supabase Storage (no payment card needed)
+
+Supabase Storage speaks the S3 protocol, so it plugs into the existing driver. It is included in the free plan with about 1 GB of storage and a separate free egress allowance, and it needs no card because the Supabase project already exists.
+
+1. Supabase dashboard → **Storage** → **New bucket**. Name it `media`, keep it **private**.
+2. **Project Settings → Storage → S3 access keys → New access key**. Copy the key ID and secret once; the secret is not shown again.
+3. Copy the endpoint and region from **Project Settings → Storage → S3 configuration**:
+
+```text
+STORAGE_DRIVER=s3
+S3_ENDPOINT=https://<project-ref>.storage.supabase.co/storage/v1/s3
+S3_REGION=<project region, e.g. ap-southeast-2>
+S3_BUCKET=media
+S3_ACCESS_KEY_ID=...
+S3_SECRET_ACCESS_KEY=...
+S3_FORCE_PATH_STYLE=true
+```
+
+`S3_FORCE_PATH_STYLE=true` is required: Supabase Storage rejects virtual-host style requests. The bucket stays private and files are streamed to visitors through `/api/media/:id`.
+
+### Option B — Cloudflare R2 or AWS S3
+
+Both need a payment card on file, even when staying inside the free allowance.
+
+1. Create a private bucket at Cloudflare R2 or AWS S3.
 2. Create an access key limited to object read/write/delete in that bucket.
 3. Keep the bucket private; the app streams files through `/api/media/:id`.
-
-Environment values:
 
 ```text
 STORAGE_DRIVER=s3
@@ -88,6 +110,7 @@ S3_REGION=auto                                              # e.g. us-east-1 for
 S3_BUCKET=your-private-bucket
 S3_ACCESS_KEY_ID=...
 S3_SECRET_ACCESS_KEY=...
+S3_FORCE_PATH_STYLE=
 ```
 
 ## 5. Import the GitHub repo into Vercel
@@ -113,6 +136,7 @@ S3_REGION=...
 S3_BUCKET=...
 S3_ACCESS_KEY_ID=...
 S3_SECRET_ACCESS_KEY=...
+S3_FORCE_PATH_STYLE=true
 CRON_SECRET=<random secret>
 MAX_UPLOAD_MB=4
 TRUSTED_IP_HEADER=none
