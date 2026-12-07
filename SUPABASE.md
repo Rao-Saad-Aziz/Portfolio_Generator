@@ -13,9 +13,10 @@ This project is a single Next.js full-stack app. The frontend, API routes, and a
 | Database | Supabase PostgreSQL 17, region `ap-southeast-2` |
 | Database schema | `migrations/001_initial.sql` applied |
 | Owner account | `moinashfaq18@gmail.com` (password must be changed after first sign-in) |
+| Media storage | Supabase Storage, private bucket `Portfolio`, S3 endpoint `https://urfpeiijvupczrlmignx.storage.supabase.co/storage/v1/s3`, region `ap-southeast-2`, `S3_FORCE_PATH_STYLE=true` |
 | Health check | `GET /api/health` returns `{"status":"ok","database":"ok"}` |
 
-Outstanding item: production media uploads need a private S3-compatible bucket. Until `STORAGE_DRIVER=s3` and valid bucket credentials are set, uploads return `500`.
+Media upload, delete, and the CV download are verified in production. Supabase Storage is used instead of R2/S3 because it needs no payment card: the free plan includes about 1 GB.
 
 The remaining sections are the full from-scratch procedure, kept for rebuilding or moving to another account.
 
